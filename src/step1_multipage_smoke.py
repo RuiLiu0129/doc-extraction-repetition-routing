@@ -69,7 +69,7 @@ Return ONLY a JSON object: {{"fields": [{{"key": ..., "value": ..., "confidence"
 - value: the text exactly as printed in the document, or "" if the field does not appear.
 - confidence: probability (0-100) that this value is exactly correct.
 Only include fields that appear in the document.
-Document text (truncated to {max_chars} characters):
+Document text ({text_label}):
 ---
 {text}
 ---
@@ -441,7 +441,7 @@ def parse_json(text):
         return []
 
 
-def run_llm(docs, model, max_chars=12000, out_path=None, append=False, delay=0):
+def run_llm(docs, model, max_chars=12000, out_path=None, append=False, delay=0, schema=False):
     from dotenv import load_dotenv
 
     import litellm
@@ -461,11 +461,24 @@ def run_llm(docs, model, max_chars=12000, out_path=None, append=False, delay=0):
             gold = Counter((k, norm(v)) for k, v in doc["gold"])
             ngold += len(doc["gold"])
             labels = sorted({k for k, _ in doc["gold"]})
-            prompt = PROMPT_TEMPLATE.format(
-                labels=", ".join(labels),
-                max_chars=max_chars,
-                text=doc["text"][:max_chars],
+            text_label = (
+                "full document text"
+                if max_chars is None or max_chars >= 10**8
+                else f"truncated to {max_chars} characters"
             )
+            if schema:
+                # Schema prompt (new code path, Dec 10, src/schema_prompt.py):
+                # per-field value types/shapes instead of key names only.
+                # Imported lazily so the default path never touches it.
+                from schema_prompt import build_schema_prompt
+
+                prompt = build_schema_prompt(doc, max_chars=max_chars)
+            else:
+                prompt = PROMPT_TEMPLATE.format(
+                    labels=", ".join(labels),
+                    text_label=text_label,
+                    text=doc["text"][:max_chars],
+                )
             t0 = time.time()
             try:
                 r = litellm.completion(
@@ -536,7 +549,11 @@ def main():
     ap.add_argument("--model", default="openrouter/openai/gpt-5-mini")
     ap.add_argument("--out", default=None,
                     help="Results JSONL path. Default results/<model>_multipage_smoke.jsonl.")
+    ap.add_argument("--max-chars", type=int, default=12000,
+                    help="Truncate document text to this many chars (default 12000, the Nov runs). Pass 1000000000 for full text (no truncation).")
     ap.add_argument("--run-llm", action="store_true", help="Call the model (spends API credit). Default is dry-run.")
+    ap.add_argument("--schema", action="store_true",
+                    help="Use the schema prompt (per-field value types/shapes, src/schema_prompt.py) instead of the key-names-only template. Default off; the in-flight full-text re-run does not use it.")
     ap.add_argument("--dry-run", action="store_true", help="No API calls (default).")
     ap.add_argument("--start", type=int, default=0,
                     help="Resume: skip the first N docs (use with --append).")
@@ -558,7 +575,7 @@ def main():
         docs = docs[args.start:]
     dry_run(docs)
     if args.run_llm:
-        run_llm(docs, args.model, out_path=args.out, append=args.append, delay=args.delay)
+        run_llm(docs, args.model, max_chars=args.max_chars, out_path=args.out, append=args.append, delay=args.delay, schema=args.schema)
 
 
 if __name__ == "__main__":

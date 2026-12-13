@@ -27,7 +27,22 @@ On long multi-page documents, cheap models fail first where a field value repeat
 - Results (from its abstract): cost down 31–33% on receipts and 77% on degraded ad-buy forms, quality within 0.02 F1 of always-large — **but only when two conditions hold** (cheap model fails often enough, and failures are predictable from visible features), and **the router does not transfer across datasets, even within the same genre** (CORD → SROIE AUC ~0.55).
 - **Our difference:** (1) escalation uses *post-output* per-field confidence (self-reported confidence, logprob where available, multi-sample agreement, two-cheap-model agreement, OCR/text-match), calibrated with Platt / isotonic — Rajendran notes Anthropic gives no logprob, so this was not done there; (2) multi-vendor models, not Anthropic only; (3) the test is on **long multi-page documents with measured repetition strata**, not 1-page receipts; (4) direct same-spend comparison of pre-routing vs post-confidence cascade, *by stratum*.
 
-**Unverified claim in v1 — do not repeat it:** v1 said Rajendran "also compared cheap-first cascade and found it worse than pre-routing". That comparison is **not in the abstract** and was not verified in the full text on 2026-11-22. Do not cite it as a finding. If the full text does contain it, cite the section number after reading it; until then, treat it as unconfirmed.
+**RESOLVED Dec 10, 2026 (verified against the full text):** Rajendran DOES
+compare cascade vs pre-routing — Sec V-E "Comparison to a confidence
+cascade" + Table IX, and the Introduction contributions. Granting the
+cascade the router's own escalation signal at the same quality target, the
+RF pre-inference router saves 33%/39% (CORD/SROIE) vs the cascade's
+21%/29%; even against an oracle-triggered cascade the router wins on CORD
+(33% vs 20%, escalation frequent at 58%) but loses on SROIE (39% vs 50%,
+escalation rare at 30%). Two caveats for our comparison: (a) their cascade
+uses the RF router's signal as its trigger, NOT the cheap model's
+self-reported confidence — a confidence-triggered cascade is untested
+there (they note logprob triggers are unavailable on Anthropic); (b) their
+claim is cost-at-the-same-decision, i.e. arithmetic given the same
+escalation rate — the decision *quality* (accuracy per dollar) of a
+confidence trigger vs a feature trigger on multi-page data is still open,
+and is exactly what our RQ3 pre-routing head-to-head must test. Cite as:
+Rajendran (2026), Sec V-E, Table IX.
 
 Other related work is in `docs/doc-extraction-related-work-v2.md`. The other multi-agent cost paper (Kulkarni & Kulkarni, arXiv:2603.22651, SEC filings, F1 0.943 reflexive at 2.3× cost) is the closest cost–accuracy benchmark, but its data are not public — our contribution is the same comparison on public data, by repetition stratum.
 

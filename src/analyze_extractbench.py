@@ -19,6 +19,8 @@ MODELS = {
     "haiku": "openrouter_anthropic_claude-haiku-4.5",
     "flash": "openrouter_google_gemini-2.5-flash",
     "qwen": "openrouter_qwen_qwen3-235b-a22b-2507",
+    "gpt5": "openrouter_openai_gpt-5",
+    "sonnet": "openrouter_anthropic_claude-sonnet-4.5",
 }
 
 
