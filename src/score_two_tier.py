@@ -72,6 +72,7 @@ from step1_multipage_smoke import (  # noqa: E402
     count_occurrences,
     load_cuad,
     load_extractbench,
+    load_form990,
     load_kleister,
     norm,
     stratum,
@@ -286,6 +287,8 @@ def load_gold(dataset):
         docs = load_kleister(440, split="test")
     elif dataset == "extractbench":
         docs = load_extractbench(252)
+    elif dataset == "form990":
+        docs = load_form990(200)
     else:
         raise ValueError(f"unknown dataset {dataset!r}")
     gold_by_doc = {}
@@ -419,6 +422,8 @@ def detect_dataset(filename):
     """Dataset from a result filename (test102 -> cuad, kleister-dev0 ->
     kleister, extractbench-short -> extractbench)."""
     base = os.path.basename(filename)
+    if "form990" in base:
+        return "form990"
     if "kleister" in base:
         return "kleister"
     if "extractbench" in base:
@@ -434,7 +439,7 @@ def main():
                     help="Result JSONL files to score (default: all 12k files). "
                          "Dataset is auto-detected from each filename unless "
                          "--dataset is given.")
-    ap.add_argument("--dataset", choices=["cuad", "kleister", "extractbench"],
+    ap.add_argument("--dataset", choices=["cuad", "kleister", "extractbench", "form990"],
                     default=None, help="Dataset for --files (overrides auto-detection).")
     ap.add_argument("--variant", choices=["12k", "fulltext"], default=None,
                     help="Recall-denominator variant; default auto-detects from "

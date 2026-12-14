@@ -143,6 +143,71 @@ KLEISTER_SCHEMA = {
     ),
 }
 
+FORM990_SCHEMA = {
+    "organization_name": (
+        "string",
+        "The organization's name, exactly as printed.",
+    ),
+    "ein": (
+        "string",
+        "Employer identification number, in the printed XX-XXXXXXX format.",
+    ),
+    "tax_period_end": (
+        "date",
+        "Output as YYYY-MM-DD. Convert from the tax-year ending date "
+        "printed in the form header.",
+    ),
+    "contributions_and_grants_current_year": (
+        "number",
+        "Part I, line 8, CURRENT year column. Plain JSON number, no "
+        "commas or $ sign. Do not return the prior-year column value.",
+    ),
+    "program_service_revenue_current_year": (
+        "number",
+        "Part I, line 9, CURRENT year column. Plain JSON number. "
+        "Do not return the prior-year column value.",
+    ),
+    "total_revenue_current_year": (
+        "number",
+        "Part I, line 12, CURRENT year column. Plain JSON number. "
+        "Do not return the prior-year column value.",
+    ),
+    "total_expenses_current_year": (
+        "number",
+        "Part I, line 18, CURRENT year column. Plain JSON number. "
+        "Do not return the prior-year column value.",
+    ),
+    "total_assets_end_of_year": (
+        "number",
+        "Part I, line 20 / Part X, line 16, END of year column. Plain "
+        "JSON number. Do not return the beginning-of-year value.",
+    ),
+    "total_liabilities_end_of_year": (
+        "number",
+        "Part I, line 21 / Part X, line 26, END of year column. Plain "
+        "JSON number. Do not return the beginning-of-year value.",
+    ),
+    "net_assets_end_of_year": (
+        "number",
+        "Part I, line 22 / Part X, line 32, END of year column. Plain "
+        "JSON number. Do not return the beginning-of-year value.",
+    ),
+    "total_fundraising_expenses": (
+        "number",
+        "Part I, line 16b (Part IX, column (D), line 25). Plain JSON number.",
+    ),
+    "employee_count": (
+        "number",
+        "Part I, line 5: total number of individuals employed. Plain JSON number.",
+    ),
+    "top_officer_reportable_compensation": (
+        "number",
+        "The largest reportable compensation from the organization "
+        "(Part VII, Section A, column (D)) among listed officers. "
+        "Plain JSON number; not the Schedule J total.",
+    ),
+}
+
 # ---------------------------------------------------------------------------
 # ExtractBench: render a schema line per field from the doc's data_schema.
 # ---------------------------------------------------------------------------
@@ -335,6 +400,7 @@ def get_dataset(doc):
         ("cuad-", "cuad"),
         ("kleister-", "kleister"),
         ("extractbench-", "extractbench"),
+        ("form990-", "form990"),
     ):
         if doc_id.startswith(prefix):
             return name
@@ -352,6 +418,10 @@ def build_schema_block(doc, dataset=None):
         missing = [k for k in labels if k not in table]
     elif dataset == "kleister":
         table = KLEISTER_SCHEMA
+        lines = [f"- {k}: {table[k][0]} — {table[k][1]}" for k in labels if k in table]
+        missing = [k for k in labels if k not in table]
+    elif dataset == "form990":
+        table = FORM990_SCHEMA
         lines = [f"- {k}: {table[k][0]} — {table[k][1]}" for k in labels if k in table]
         missing = [k for k in labels if k not in table]
     elif dataset == "extractbench":

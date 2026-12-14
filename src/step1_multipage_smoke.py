@@ -405,6 +405,33 @@ def load_extractbench(n):
     return docs
 
 
+def load_form990(n):
+    """Load Form 990 second-domain test docs (200, TY2023, test-only).
+
+    Prepared by src/prepare_form990.py into data/form990/docs.jsonl:
+    gold parsed from IRS e-file XML, text rendered from the same XML in
+    form order (see that script for why no PDF), field_stats distinct
+    from PY-vs-CY / BOY-vs-EOY / Part VII-vs-Schedule J competing values.
+    """
+    path = os.path.join("data", "form990", "docs.jsonl")
+    if not os.path.exists(path):
+        print(f"Form 990 docs not found at {path}. Run src/prepare_form990.py first.")
+        raise SystemExit(2)
+    docs = []
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if len(docs) >= n:
+                break
+            d = json.loads(line)
+            docs.append({
+                "doc_id": d["doc_id"],
+                "text": d["text"],
+                "gold": [tuple(p) for p in d["gold"]],
+                "field_stats": d["field_stats"],
+            })
+    return docs
+
+
 def dry_run(docs):
     strata = Counter()
     total_gold = 0

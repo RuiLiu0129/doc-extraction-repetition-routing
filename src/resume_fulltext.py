@@ -23,7 +23,7 @@ import step1_multipage_smoke as s
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", choices=["cuad", "kleister", "extractbench"], required=True)
+    ap.add_argument("--dataset", choices=["cuad", "kleister", "extractbench", "form990"], required=True)
     ap.add_argument("--split", choices=["train", "test"], default="test")
     ap.add_argument("--n", type=int, default=None, help="Docs in split (default: full split size).")
     ap.add_argument("--model", required=True)
@@ -33,9 +33,11 @@ def main():
                     help="Use the schema prompt (src/schema_prompt.py) instead of the key-names-only template. Default off. Use a _fulltext_schema --out file for schema legs so the two arms stay separate.")
     args = ap.parse_args()
 
-    n_default = {"cuad": 102, "kleister": 440, "extractbench": 252}[args.dataset]
+    n_default = {"cuad": 102, "kleister": 440, "extractbench": 252, "form990": 200}[args.dataset]
     n = args.n or n_default
-    if args.dataset == "extractbench":
+    if args.dataset == "form990":
+        docs = s.load_form990(n)
+    elif args.dataset == "extractbench":
         docs = s.load_extractbench(n)
     elif args.dataset == "cuad":
         docs = s.load_cuad(n, split=args.split)
