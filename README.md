@@ -49,3 +49,15 @@ multi-page docs cost more per doc than 1-page receipts.
 
 - 2026-11-21: datasets locked (Kleister + CUAD + ExtractBench; 990 second-domain), design v2 written.
 - Next: Week 1 (Dec 6–12) — repetition measurement, injected-conflict probe, token/cost estimate.
+
+## Update 2026-12-15: multi-span reframing
+
+Audit of CUAD repeated fields showed most "conflicting" fields are equally
+valid multi-span clauses, not true conflicts. Paper reframed:
+*Multi-Span Clauses Break Exact Contract Extraction* (ACL 2027 via ARR).
+Set-valued gold (any annotated span) is the main CUAD score; Form 990
+label-removal ablation provides labelled-vs-unlabelled conflict evidence.
+New scripts in `src/`: full-label CUAD + enumerate-then-select (`run_legAB_*`),
+set-valued rescoring, Form 990 unlabelled ablation (`*_form990_unlabelled_*`),
+offline review analyses (`reviewW_*`, `review_latest_*`). Results, data, and
+logs are not in this repo (see `.gitignore`).
