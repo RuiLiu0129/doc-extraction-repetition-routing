@@ -61,3 +61,14 @@ New scripts in `src/`: full-label CUAD + enumerate-then-select (`run_legAB_*`),
 set-valued rescoring, Form 990 unlabelled ablation (`*_form990_unlabelled_*`),
 offline review analyses (`reviewW_*`, `review_latest_*`). Results, data, and
 logs are not in this repo (see `.gitignore`).
+
+## Update 2026-12-15b: list-of-spans + Form 990 swapped columns
+
+List-of-spans prompt (cheap tier, CUAD 41 labels): multi-span list-F1
+0.05–0.20 vs single 0.10–0.50 — the gap does not close under list output;
+recall (under-reporting spans) dominates. Form 990 unlabelled completed to
+200 filings; swapped-column variant shows Qwen/Haiku/Mini largely pick the
+first value in the pair (position heuristic), while Gemini-Flash is largely
+position-independent. New scripts: `run_listspans_form990_*`,
+`analyze_listspans_form990_*`, offline extent/coverage analyses
+(`review_extent_*`). Results, data, and logs remain outside this repo.
