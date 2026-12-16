@@ -116,7 +116,8 @@ default column order, not pure conflict robustness. Neutral-phrasing
 injected-conflict probe (expensive tier, 50 docs): GPT-5 25/50 correct
 (3 conflict picks) vs 19/50 under "(As restated)" phrasing, so the
 restated wording contributes to its capture; Sonnet 35/50 and
-Gemini-Pro 36/50 (1 pick each) remain immune. Offline: routing /
+Gemini-Pro 38/50 (1 pick each) remain immune. (Neutral arm rerun
+uncapped: Gemini-Pro 38/50, Sonnet 35/50, GPT-5 25/50.) Offline: routing /
 cascade numbers recomputed under set-valued CUAD scoring (Qwen->Sonnet
 0.528 vs Sonnet 0.525, escalating 53% of documents), and the strata
 table gained a located-only single-field split for Kleister /
