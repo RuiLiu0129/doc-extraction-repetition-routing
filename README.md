@@ -72,3 +72,20 @@ first value in the pair (position heuristic), while Gemini-Flash is largely
 position-independent. New scripts: `run_listspans_form990_*`,
 `analyze_listspans_form990_*`, offline extent/coverage analyses
 (`review_extent_*`). Results, data, and logs remain outside this repo.
+
+## Update 2026-12-16: official scorer, expensive tier, few-shot, trained extractor
+
+CUAD official scoring (Jaccard >= 0.5 against any reference, Parties
+containment) added as a primary metric: under official field-level matching
+there is no multi-span penalty, while set-valued exact match still shows a
+standardised gap. Expensive tier (Sonnet/GPT-5/Gemini-Pro) on the 41-label
+CUAD run does not rescue exact match; few-shot segmentation examples raise
+absolute exact scores but do not close the gap; a CUAD-trained RoBERTa
+extractor scores much higher on exact match, suggesting part of the LLM gap
+is annotation-convention mismatch. Form 990 swapped columns completed to a
+paired 200 filings and a neutral-phrasing injected-conflict probe arm was
+added. New scripts: `review_official_*`, `review_form990_paired_*`,
+`review_routing2_*`, `run_dec16_expensive_fewshot.py`, `analyze_dec16.py`,
+`run_dec16_cuad_trained_roberta.py`, `dec16_expensive_standardised_*`,
+`run_dec16_remaining.py`, `analyze_dec16_remaining.py`. Results, data, and
+logs remain outside this repo.
