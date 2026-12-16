@@ -89,3 +89,18 @@ added. New scripts: `review_official_*`, `review_form990_paired_*`,
 `run_dec16_cuad_trained_roberta.py`, `dec16_expensive_standardised_*`,
 `run_dec16_remaining.py`, `analyze_dec16_remaining.py`. Results, data, and
 logs remain outside this repo.
+
+## Update 2026-12-16b: expensive Form 990 full 200 + offline batch
+
+Expensive tier (Sonnet/GPT-5/Gemini-Pro) completed on the full 200
+unlabelled Form 990 filings (pilot predictions reused, missing filings
+completed; 200/200 docs each, 0 unparseable). Conflicting-field exact F1
+(n=1,226): Sonnet 0.990, GPT-5 0.966, Gemini-Pro 0.997; prior-year picks
+0.9% / 3.1% / 0% — the expensive tier is largely immune to label removal,
+unlike three of the four cheap models. Offline P0–P3 review batch
+(boundary stability, calibration/STP excluding Parties and Effective
+Date, list-of-spans coverage, routing baselines) and the
+field-count-normalised trigger / few-shot attempted-rate analyses were
+added. New scripts: `dec16_offline_analyses_batch_2026-12-16.py`,
+`dec16_fraction_trigger_fewshot_attempted.py`. Results, data, and logs
+remain outside this repo.
