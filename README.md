@@ -104,3 +104,22 @@ field-count-normalised trigger / few-shot attempted-rate analyses were
 added. New scripts: `dec16_offline_analyses_batch_2026-12-16.py`,
 `dec16_fraction_trigger_fewshot_attempted.py`. Results, data, and logs
 remain outside this repo.
+
+## Update 2026-12-16c: expensive swapped + neutral arms; set-valued routing
+
+The expensive tier's missing control arms were run. Form 990 swapped
+columns (200 filings, conflicting-field exact F1, n=1,226): Sonnet
+0.990 (unlabelled) -> 0.853 swapped, GPT-5 0.966 -> 0.909, Gemini-Pro
+0.997 -> 0.943; prior-year picks rise to 15.3% / 9.2% / 5.7%. The
+expensive tier's unlabelled ceiling partly reflects the template's
+default column order, not pure conflict robustness. Neutral-phrasing
+injected-conflict probe (expensive tier, 50 docs): GPT-5 25/50 correct
+(3 conflict picks) vs 19/50 under "(As restated)" phrasing, so the
+restated wording contributes to its capture; Sonnet 35/50 and
+Gemini-Pro 36/50 (1 pick each) remain immune. Offline: routing /
+cascade numbers recomputed under set-valued CUAD scoring (Qwen->Sonnet
+0.528 vs Sonnet 0.525, escalating 53% of documents), and the strata
+table gained a located-only single-field split for Kleister /
+ExtractBench. New scripts: `run_w3_expensive_2026-12-16.py`,
+`analyze_w3_2026-12-16.py`, `w346_offline_2026-12-16.py`. Results,
+data, and logs remain outside this repo.
