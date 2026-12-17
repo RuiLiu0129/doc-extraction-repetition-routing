@@ -1,0 +1,443 @@
+\documentclass[11pt]{article}
+\input{preamble}
+\title{One Answer, Many Spans\\What Counts as Successful Contract Extraction?}
+\author{Anonymous}
+\begin{document}
+\maketitle
+\begin{abstract}
+A single passage can answer a contract question while leaving other relevant evidence unreported. We quantify this distinction on 367 multi-span fields in CUAD. Returning one annotated answer per field guarantees perfect field accuracy yet covers only 28.0\% of distinct references under one-to-one exact matching. The analogous ceiling is 34.2\% on MultiSpanQA validation. We then rescore seven API models given the labels present in each contract. Five have lower normalized exact F1 on multi-span fields than on category-standardized single fields at nominal 95\% confidence, and four retain this gap after correction across models. For four models we compare direct extraction with requesting a list and retaining its first item under the same field metric. Qwen improves from .149 to .302 and Haiku from .214 to .334. Yet their complete lists recover only 12.4\% and 13.3\% of distinct references. Reporting both field success and reference coverage makes clear which use benefits from the prompt change.
+\end{abstract}
+
+\section{Introduction}
+Suppose an agreement sets a minimum purchase in one paragraph and amends it in a schedule. A search interface may need one useful passage. A reviewer checking every commitment needs both. A system that copies the entire interval between them may include both answers and pages of unrelated material. Which of these outputs counts as correct depends on the intended use.
+
+The distinction matters for CUAD \citep{cuad}, where one contract and one category can have several annotated passages. We examine what happens when a structured extraction interface requests a single value for each known category. A score that accepts any annotated answer makes sense for finding one example. It cannot tell the reviewer how many other passages remain unread.
+
+\begin{figure}[t]
+\centering
+\small
+\begin{tabular}{@{}l@{\quad}lr@{}}
+\toprule
+\multicolumn{3}{@{}l}{\textbf{One gold answer per test field}}\\
+\midrule
+Exact & \textcolor{ink}{\rule{28mm}{1.35ex}} & 28.0\%\\
+Overlap, first & \textcolor{sea}{\rule{32.5mm}{1.35ex}} & 32.5\%\\
+Overlap, uniform & \textcolor{sea}{\rule{32.7mm}{1.35ex}} & 32.7\%\\
+Overlap, best & \textcolor{sea}{\rule{35.5mm}{1.35ex}} & 35.5\%\\
+\bottomrule
+\end{tabular}
+\caption{All four policies succeed on 100\% of fields. Bars show the fraction of 1,311 distinct references recovered. Overlap allows one answer to cover several references. Best selects among annotated strings only.}
+\label{fig:one}
+\end{figure}
+
+We separate two sources of disagreement. The first is the number of answers the interface permits. We remove retrieval and generation errors by giving a selector the gold references. The second is the extent of a returned passage. We construct a continuous answer that contains two known annotations and measure how the scoring rules treat it. Both controls use actual contract text and require no model calls.
+
+We then relate the controls to seven API models. We also hold the scoring rule fixed while changing the requested output. This reveals a practical use for a list prompt even when a downstream interface accepts only one answer. A prompt asking for a full clause may encourage a longer answer than an annotator selected. The distinction affects how we interpret both apparent success under overlap and failure under exact matching. We ask three questions.
+
+\paragraph{How much evidence can one answer cover?}
+We derive the exact recall limit for a fixed answer budget and measure the additional coverage available through word overlap (Figure~\ref{fig:one} and Section~\ref{sec:budget}).
+
+\paragraph{How does combining passages affect credit?}
+We hold the selected annotations fixed and vary the returned extent. We repeat the analysis on a second CUAD partition and on MultiSpanQA (Section~\ref{sec:external}) and examine sensitivity to the gap between annotations (Section~\ref{sec:join}).
+
+\paragraph{Do models show the same scoring discrepancy?}
+We compare multi-span fields with single fields standardized to the same category distribution, then examine list generation and few-shot examples (Section~\ref{sec:api}). The controls establish what the metrics permit. The model comparisons measure what the systems actually return.
+
+\section{Related Work}
+\paragraph{Contract evidence.}
+CUAD frames review as identifying spans for a category \citep{cuad}. ContractNLI pairs document-level inference with evidence identification \citep{contract}. Graph-based contract retrieval connects clauses to supporting context \citep{biswas-anish-2026-multi}. These tasks give surrounding material different roles. We study how much credit a fixed piece of evidence receives when the evaluator changes the unit of success from a category to its individual passages.
+
+\paragraph{Several answers to one question.}
+AmbigQA considers multiple interpretations of a question \citep{ambig}. MultiSpanQA explicitly evaluates answers composed of multiple spans \citep{li-etal-2022-multispanqa}. A contract field can exhibit either structure. Several expressions may be acceptable alternatives, or each may supply a separate condition. We evaluate both interpretations on the same references without assuming that the annotations settle which one a user needs.
+
+\paragraph{Evaluation of generated text.}
+Reference-based metrics can penalize plausible answers absent from an answer set \citep{kam}. Long-context experiments also show that evidence position matters \citep{liu}. Our controls supply the relevant offsets, so a failure in these controls can arise even with perfect access to the text. We leave the legal sufficiency of a longer answer to human assessment.
+
+\section{Data and evaluation}
+\subsection{Units and populations}
+A field is a document--category pair with at least one gold answer. We group annotations by field, retain the first occurrence of each normalized string, and write $G_i$ for the resulting references and $m_i=|G_i|$ for their count. Distinct strings can express the same proposition. We use \emph{multi-span} for $m_i\geq2$. The model study further distinguishes a unique value repeated in the document from a single occurrence. Substring counting can overcount short values.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+CUAD population & Test & Train\\
+\midrule
+Contracts in the release files & 102 & 408\\
+Fields with answers & 1,244 & 5,458\\
+Fields with distinct answers & 482 & 2,122\\
+After two category exclusions & 367 & 1,675\\
+Contracts contributing these fields & 77 & 334\\
+Distinct references therein & 1,311 & 5,744\\
+\bottomrule
+\end{tabular}
+\caption{Populations reconstructed from the public files. Counts below the exclusions refer to multi-span fields only. Train is a within-dataset robustness check.}
+\label{tab:population}
+\end{table}
+
+We exclude Parties because several entity names are expected and the CUAD evaluator has a special containment rule. We exclude Effective Date because the original instruction requested a clause while many references are short dates. The exclusions apply to both partitions in Table~\ref{tab:population}. We retain the reported 41-category API run for the central comparison. Its 102 contracts are the same contracts used in the earlier ten-category analysis.
+
+\paragraph{What do distinct answers represent?}
+Of 156 multi-span fields in the ten-category run, 101 are Parties. A single reader classified the remaining 55 into 36 multiple-clause cases, 17 potential competing values and two alias cases. Only one was judged a genuine conflict. In this subset the first listed answer was earliest in the text only 24 times. In the expanded 367-field population, a rule-based screen flagged five potential competing values. The same reader checked 60 fields. The small audit does not estimate the prevalence of conflicts across all categories.
+
+\subsection{Three different outcomes}
+\paragraph{Field agreement.}
+A single predicted string earns normalized exact credit if it equals any reference after normalization. The public-data controls lowercase and remove whitespace, commas and four currency symbols. Equality after that operation does not verify a literal source offset. For instance, two occurrences of an identical string cannot be distinguished by returning the string alone.
+
+\paragraph{Field overlap.}
+For word sets $W(p)$ and $W(g)$ let $J(p,g)$ be intersection size divided by union size. Field overlap accepts a prediction if any $g\in G_i$ gives $J(p,g)\geq0.5$. We adopt CUAD's matching threshold and distinguish our field aggregation from the official reference-level counting procedure. Additional references create additional opportunities to pass.
+
+\paragraph{Reference coverage.}
+We count the fraction of distinct references recovered across all eligible fields. Under exact one-to-one pairing, each returned item can satisfy at most one reference. Under overlap, each reference is credited if any answer meets the threshold. An answer may then satisfy several references. We report recall for the controls and the original micro-F1 for the API experiments. These quantities have different denominators.
+
+\paragraph{Uncertainty.}
+For each public-data control we resample entire contracts within partition 10,000 times, recomputing ratios after aggregation. We report percentile intervals. Contrasts use the same bootstrap weights for both conditions. The intervals describe sensitivity to contract composition. They do not measure variation across model calls.
+
+\section{How much can one answer cover?}
+\label{sec:budget}
+If field $i$ permits at most $k$ predictions, the maximum exact reference recall is
+\begin{equation}
+ R_k^*=\frac{\sum_i\min(k,m_i)}{\sum_i m_i}.
+\end{equation}
+The numerator follows because a field cannot yield more correct pairs than answers or references. Selecting that many distinct gold strings attains the bound. It applies to one-to-one exact scoring. It places no upper bound below one on any-reference field accuracy.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}crrr@{}}
+\toprule
+Budget & Test hits & Test recall [95\% CI] & Train\\
+\midrule
+1 & 367 & .280 [.259, .307] & .292\\
+2 & 734 & .560 [.518, .613] & .583\\
+3 & 947 & .722 [.679, .777] & .731\\
+4 & 1,074 & .819 [.780, .868] & .814\\
+5 & 1,150 & .877 [.843, .919] & .869\\
+\bottomrule
+\end{tabular}
+\caption{Attainable exact recall with a perfect selector and a per-field cap. The denominator is 1,311 on test and 5,744 on train. A larger cap permits fewer answers when fewer exist.}
+\label{tab:budget}
+\end{table}
+
+On test, the second answer doubles attainable recall because every included field has at least two references. The third adds 213 references. Even five leave 161 uncovered (Table~\ref{tab:budget}). This calculation gives a simple feasibility check. An application seeking 80\% exact reference recall across this sample cannot reach that target with three answers per field, even with a perfect selector. Four answers make the target possible on the observed sample. The interval for four still extends below 80\%.
+
+\subsection{Can overlap compensate for a short list?}
+For each gold candidate $g$, we count how many references it covers at threshold $t$,
+\begin{equation}
+ c_i(g,t)=\sum_{h\in G_i}\mathbf{1}\{J(g,h)\geq t\}.
+\end{equation}
+We compare the first listed candidate, the expected count under uniform selection, and the candidate maximizing $c_i$. All receive perfect any-reference exact credit. A uniform selector averages over candidates within each field before pooling the counts.
+
+At $t=0.5$, first selection covers 426 references and optimal selection covers 465. The best candidate improves over uniform selection by 2.8 percentage points (paired 95\% interval 2.0--3.6). In 286 of 367 fields, no annotated candidate covers a second reference. In only 13 can one annotated candidate cover every reference. Selecting the best candidate thus offers limited additional coverage within this candidate set.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Threshold & Test hits & Test recall & Train recall\\
+\midrule
+0.30 & 621 & .474 & .457\\
+0.50 & 465 & .355 & .363\\
+0.70 & 409 & .312 & .330\\
+1.00 & 374 & .285 & .295\\
+\bottomrule
+\end{tabular}
+\caption{Best overlap coverage for a single annotated candidate per field. Even Jaccard 1 allows differences in word order or multiplicity.}
+\label{tab:threshold}
+\end{table}
+
+The result depends on the threshold (Table~\ref{tab:threshold}). At 0.30 the best candidate still covers fewer than half the test references. At 1.00 it covers seven more references than exact equality permits. The selector is an oracle over annotated candidates. A generated passage outside this set could cover more references, a possibility we test next.
+
+\section{What happens when passages are joined?}
+\label{sec:join}
+We order retained annotations by character offset. For each field, we copy the continuous substring from the earlier start to the later end of the first two annotations, including all intervening text. We verify each retained annotation against the source at its recorded offset before constructing the passage. This intervention guarantees inclusion of both strings. It does not guarantee a coherent provision.
+
+\begin{figure}[t]
+\centering\small
+\textcolor{ink}{\textbf{Reference A}}\hspace{4mm}intervening text\hspace{4mm}\textcolor{ink}{\textbf{Reference B}}\\[-2pt]
+\textcolor{sea}{\rule{.92\columnwidth}{1.5pt}}\\
+One continuous source passage\\[5pt]
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Joined passage & Test & Train\\
+\midrule
+Any normalized exact & 0/367 & 6/1,675\\
+Any overlap & 203/367 & 904/1,675\\
+Nearby, any overlap & 167/170 & 748/775\\
+Distant, any overlap & 36/197 & 156/900\\
+At least two overlap hits & 78/367 & 339/1,675\\
+\bottomrule
+\end{tabular}
+\caption{Every joined passage contains two annotated strings. The nearby and distant rows partition the any-overlap comparison using a gap of 200 characters.}
+\label{fig:join}
+\end{figure}
+
+The joined passage passes the field overlap test in 55.3\% of test fields (95\% interval 49.8--61.1\%). It earns zero normalized exact matches (Figure~\ref{fig:join}). Across fields it covers 290 of 1,311 references under overlap. In 78 fields it covers at least two. Including both source strings can therefore produce less aggregate overlap coverage than copying a single reference. Extra words increase the union in the Jaccard denominator.
+
+\paragraph{Distance between passages.}
+We separate pairs whose second start lies at most 200 characters after the first end from more distant pairs. The cutoff follows the provision-merging diagnostic in the API study. Among nearby pairs, 167 of 170 pass overlap (98.2\%). Among more distant pairs, only 36 of 197 do (18.3\%). The nearby group includes three overlapping pairs. Distance varies with category, passage length and intervening content, so this comparison is descriptive.
+
+To check whether the contrast depends on a single cutoff, we divide the gap into finer intervals (Table~\ref{tab:dist}). On test, every pair separated by at most 50 characters passes. Only one of 104 pairs separated by more than 2,000 characters passes. This gradient also appears on train. The bins are exploratory and their boundaries have no legal significance.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Gap (characters) & Test hits & Test rate & Train hits\\
+\midrule
+$\leq 50$ & 137/137 & 100.0\% & 587/589\\
+51--200 & 30/33 & 90.9\% & 161/186\\
+201--500 & 24/34 & 70.6\% & 125/182\\
+501--2,000 & 11/59 & 18.6\% & 30/201\\
+$>2{,}000$ & 1/104 & 1.0\% & 1/517\\
+\bottomrule
+\end{tabular}
+\caption{Field overlap after joining two references. Gap equals the second start minus the exclusive first end. The first bin includes overlapping annotations.}
+\label{tab:dist}
+\end{table}
+
+The training partition shows a similar contrast. Its six exact matches illustrate why a zero test count should not be generalized into a mathematical impossibility. A retained reference can itself encompass the selected pair.
+
+These controls establish two distinct failure cases. A perfect field answer can omit other evidence, and a passage containing several answers can fail every boundary test. Neither control tells us how often a model selects the appropriate clause for a legal task.
+
+\input{cross}
+\section{Do API models exhibit the discrepancy?}
+\label{sec:api}
+\subsection{Protocol}
+Seven models received full contract text and a schema listing only fields known to have answers. The prompt requested one JSON value per field, confidence and, for clauses, the full text as printed. The first four systems in Table~\ref{tab:api} form the lower-cost group. This setup isolates extraction conditional on label presence. It cannot measure false positives for absent categories. The expanded run corrected the Effective Date instruction. Appendix~\ref{app:protocol} details the calls.
+
+The central comparison standardizes single fields to the category frequencies of the multi-span group. The common support includes 366 multi-span fields and 507 single fields in 34 categories. One additional multi-span field has no single-field counterpart in its category. We rescore stored outputs and reproduce the original paired bootstrap for normalized exact and CUAD overlap. For each single-field category we weight true positives and attempts by the ratio of multi to single counts, then pool before taking F1. We resample 93 contributing contracts 10,000 times, keeping the target category frequencies fixed and renormalizing over available single categories in each draw. The new control intervals in Sections~\ref{sec:budget}--\ref{sec:external} use only public annotations.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Model & Multi & Single & Gap [95\% CI]\\
+\midrule
+Mini & .064 & .161 & .097 [.044,.153]\\
+Qwen & .149 & .295 & .146 [.083,.208]\\
+Flash & .078 & .119 & .041 [$-.014$,.097]\\
+Haiku & .214 & .368 & .153 [.071,.234]\\
+Sonnet & .235 & .410 & .175 [.102,.249]\\
+GPT-5 & .036 & .095 & .059 [.013,.110]\\
+Gemini-Pro & .051 & .039 & $-.012$ [$-.045$,.024]\\
+\bottomrule
+\end{tabular}
+\caption{Normalized any-reference F1 on common support (366 multi-span and 507 standardized single fields). The gap is single minus multi, computed before rounding. Intervals are paired and model-wise.}
+\label{tab:api}
+\end{table}
+
+\subsection{Field agreement and coverage}
+Five of seven models show a positive normalized exact gap with a nominal 95\% interval excluding zero (Table~\ref{tab:api}). Flash and Gemini-Pro are the exceptions. Gemini-Pro scores .039 on standardized single fields. Its small gap comes with poor exact scores in both groups. For the four lower-cost models, standardized single F1 ranges from .119 to .368. In a separate length-bin analysis, 361 multi-span fields have single-field support. Gaps span .08--.24 and all four intervals exclude zero. Category and length standardization address different sources of variation.
+
+With Bonferroni percentile intervals across seven normalized comparisons, four gaps remain positive (Mini, Qwen, Haiku and Sonnet). GPT-5's adjusted interval extends from $-.004$ to $.129$. This sensitivity analysis uses the same bootstrap draws.
+
+\paragraph{Literal agreement.}
+Of 2,008 nonempty predictions across seven models on the 367 fields, 1,192 occur as literal substrings of the source. Only 214 equal a raw reference. Normalization raises the count to 265. Under literal equality four model-wise gap intervals exclude zero, compared with five under normalization. A source substring can be much longer than an annotation.
+
+\paragraph{How much does reference choice matter?}
+We compare the CUAD word-set threshold against any reference with the same test against one uniformly chosen reference per field. For the latter we use the fraction of references matched as the expected hit, since the F1 denominator is fixed. This choice removes the extra chances of matching one of several answers. It also penalizes a valid passage whenever a different one is drawn. It is a sensitivity test for the target definition.
+
+On shared labels, any-reference overlap F1 ranges from .566 to .684 on multi-span fields. Six gap intervals include zero. Haiku favors multi-span fields by .082 (nominal interval .010--.154). With one uniformly chosen reference, multi-span F1 falls to .253--.294 and every model favors single fields by .288--.373. This reversal illustrates why an overlap result alone cannot establish equivalent localization. Appendix~\ref{app:protocol} gives the counting details.
+
+\paragraph{What do longer predictions contain?}
+Across 1,129 attempts by the four lower-cost models, 14\% match a normalized reference, 46\% contain at least two, 27\% contain one without matching it exactly, 4\% fall inside one, and 9\% fall outside those categories. These are normalized containment relations. They establish neither literal copying nor correct occurrence selection. They exclude omissions. Attempt rates are 68--87\% for multi-span fields and 59--86\% for standardized single fields.
+
+The model outputs could contain different pairs, omit intervening material or include unrelated text. We cannot infer that 46\% of attempts follow the join procedure. In a separate rescoring that merges nearby references within 200 characters, normalized exact F1 remains .06--.24. More tolerant punctuation and section-number normalization yields .08--.24.
+
+\subsection{Changing the output request}
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{One answer} & \multicolumn{2}{c}{List output}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & Zero-shot & Few-shot & Multi & Single\\
+\midrule
+Mini & .064 & .053 & .051 & .101\\
+Qwen & .149 & .243 & .182 & .467\\
+Flash & .078 & .306 & .074 & .170\\
+Haiku & .214 & .163 & .198 & .501\\
+\bottomrule
+\end{tabular}
+\caption{The left pair measures any-reference exact F1 on 367 multi-span fields. The right pair measures list F1 under one-to-one matching against all references. Compare within each pair only.}
+\label{tab:few}
+\end{table}
+
+\paragraph{Segmentation examples.}
+Flash improves by .228 on 367 fields, while Mini and Haiku decline (Table~\ref{tab:few}). On shared labels, Flash reaches .304 against .369 for standardized single fields. Its gap interval spans $-.014$ to $.147$. The corresponding gaps for Qwen, Mini and Haiku are .177, .062 and .160, with intervals excluding zero. One example set was tested. Parse failures and omissions contribute to the declines.
+
+\paragraph{One answer from a list.}
+The list prompt requests every passage in document order and asks the model to keep separate passages apart. We take the first nonempty item in the returned order without consulting gold. Empty lists count as omissions. This post hoc comparison uses the same 367 fields, the same any-reference criterion and one answer in both conditions. It changes both the instruction and the output format.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Model & Direct & First item & Change [95\% CI]\\
+\midrule
+Mini & .064 & .066 & .002 [$-.032$,.037]\\
+Qwen & .149 & .302 & .154 [.095,.219]\\
+Flash & .078 & .111 & .034 [$-.007$,.073]\\
+Haiku & .214 & .334 & .121 [.062,.188]\\
+\bottomrule
+\end{tabular}
+\caption{Normalized field F1. Paired bootstrap with 10,000 draws over 102 contracts, including contracts with no eligible field. Changes use unrounded scores.}
+\label{tab:first}
+\end{table}
+
+Qwen and Haiku improve under this rule (Table~\ref{tab:first}). Their Bonferroni intervals across four models are [.080,.238] and [.047,.208]. They also improve on standardized single fields by .090 and .074. On common support, the extra improvement on multi-span fields is .065 for Qwen (nominal interval .005--.128) and .044 for Haiku ($-.034$ to .127). The improvement therefore need not be specific to multi-span clauses.
+
+\paragraph{Coverage of the entire list.}
+The same lists yield much lower recall when each reference requires its own match. Let $k_i$ be the observed number of items in field $i$. Replacing $k$ by $k_i$ in Equation~1 bounds recall while respecting the actual allocation of answers. The ceiling ranges from .332 to .453. Qwen matches 163 of 1,311 references against a ceiling of 481. Haiku matches 174 against a ceiling of 435. Even perfect use of the available slots would leave most evidence unreported. The remaining shortfall within those slots can include duplicates, incorrect passages and boundary differences.
+
+\paragraph{A trained reference.}
+A CUAD-trained RoBERTa checkpoint forced to select one span reaches .625 exact F1 on 24 multi-span fields versus .833 on 24 matched single fields. The interval for their difference is [$-.042,.458$]. The best API model reaches .410 on those multi-span fields. The small sample and uncertain training overlap prevent a general ranking.
+
+\section{Implications for evaluation}
+\paragraph{Declare the answer requirement.}
+For finding one example, report any-reference field agreement and the fraction attempted. For collecting evidence, specify the maximum number of returned passages and report one-to-one precision and recall. Include $R_k^*$ when the cap is fixed. For source highlighting, retain offsets and evaluate literal occurrence recovery. The public test audit finds nine retained reference strings with multiple non-overlapping literal occurrences. A string alone cannot identify the intended occurrence in those cases.
+
+\paragraph{Separate scope from correctness.}
+A follow-up could sample exact hits, longer answers, partial answers and omissions within categories. Two independent reviewers could score whether the answer expresses the target, whether it omits a material qualification and whether unrelated language is included. Agreement before adjudication would help distinguish annotation conventions from failures that matter to reviewers. The current experiments cannot supply these judgments.
+
+\paragraph{Choose deployment criteria explicitly.}
+An inexpensive system that finds one example can perform well on a field score while recovering little of the reference set. The cost comparisons in Appendix~\ref{app:cost} concern field F1. A decision about evidence collection would require its own coverage target and a cost estimate for reviewing extra passages.
+
+\section{Conclusion}
+One correct answer per field covers 28.0\% of distinct test references under exact pairing. Choosing the annotated answer with the broadest word overlap raises coverage to 35.5\% under overlap scoring. Returning two annotations together can instead eliminate exact credit. For Qwen and Haiku, asking for a list improves the first answer while exact recall of the full list remains below 14\%. Reporting the answer budget, field success and reference coverage together makes explicit which extraction task a score describes.
+
+\section*{Limitations}
+The contract experiments use one legal dataset. MultiSpanQA extends only the annotation controls. The oracle analyses rely on annotated candidates and the joins are constructed stress tests. Neither estimates the legal usefulness of model output. The retained representative of each normalized string depends on annotation order. Equal normalized strings may correspond to different offsets.
+
+The API study uses gold-present labels and English documents. It covers seven endpoints with provider defaults. Only the lower-cost ten-category run was repeated. Document resampling cannot measure endpoint drift. Adjusted intervals address comparisons within the specified model families only. The first-item analysis was exploratory and uses one list prompt per model. The category and length comparisons are observational. The original manual audit had one annotator. The number of eligible single fields can be small within a category, so a resample may lack support for it.
+
+\section*{Ethical Considerations}
+Incomplete evidence can hide exceptions or qualifications in contracts. The experiments evaluate annotations and do not validate a system for unsupervised legal review. The audit code reads public documents and emits aggregate counts. It does not send contract text to an external model.
+
+\bibliography{refs}
+\appendix
+\section{Public-data audit}
+The accompanying script verifies the archive checksum and reads the test and separate-question training files from the public CUAD repository.\footnote{\url{https://github.com/The-Atticus-Project/cuad}} It groups numbered training questions by category within contract. Normalization removes dollar, pound, euro and yen signs, commas and whitespace after lowercasing. This public control uses its own canonicalization. In the archived API evaluation, normalization instead collapses whitespace to one space, maps underscores to spaces, removes dollars, pounds and commas, strips outer parentheses, treats parenthesized numeric values as negative and removes all-zero decimal suffixes on numbers. Literal equality applies none of these transformations. For overlap we follow the evaluator's word-set preprocessing, deleting periods, commas, colons and semicolons, mapping slashes to spaces and splitting on literal spaces after lowercasing.
+
+The bootstrap draws multinomial contract counts with seed 20261216, resetting the generator for each partition. All fields within a sampled contract receive its multiplicity. On test, first, uniform and best overlap coverage have intervals [.296,.361], [.300,.360] and [.327,.389]. The train best-minus-uniform interval is [.021,.031]. The audit uses no model predictions.
+
+\section{API protocol and additional diagnostics}
+\label{app:protocol}
+The API study used OpenRouter. The four lower-cost endpoints were \path{openai/gpt-5-mini}, \path{qwen/qwen3-235b-a22b-2507}, \path{google/gemini-3-flash-preview} and \path{anthropic/claude-haiku-4.5}. The other three were \path{anthropic/claude-sonnet-4.5}, \path{openai/gpt-5} and \path{google/gemini-3.1-pro-preview}.
+
+\paragraph{Prompts and retries.} Each prompt included a type and formatting instruction per known field, a dummy example, the complete text and a request for confidence from 0 to 100. A response with no parseable fields triggered one identical retry. Missing outputs contributed missed references. In the expanded zero-shot run three Haiku documents failed parsing after retry. Upstream providers, call dates, reasoning parameters and maximum output tokens were unrecorded.
+
+\paragraph{Schema template from the ten-category run.} ``Extract the following fields from this
+document text. Return ONLY a JSON object: \{\texttt{"fields":
+[\{"key": ..., "value": ..., "confidence": ...\}, ...]}\}. Fields to
+extract (key: type --- format rule): [per-field schema block].
+Confidence is the probability (0--100) that the value is exactly
+correct. Only include fields that appear in the document. Example
+(dummy values): [example block]. Document text (full document text):
+--- [document] ---''. The expanded zero-shot run requested the full printed clause except for the title, parties and two short date fields (Agreement Date and Effective Date). We retained the first record per document and key across lexicographically sorted continuation files. Whitespace-only responses count as omitted in the expanded analysis.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model & Raw & Norm. & Any & Recall\\
+\midrule
+Mini & .058 & .064 & .567 & .184\\
+Qwen & .124 & .149 & .638 & .205\\
+Flash & .065 & .078 & .685 & .207\\
+Haiku & .168 & .214 & .650 & .195\\
+Sonnet & .171 & .237 & .667 & .203\\
+GPT-5 & .033 & .036 & .574 & .179\\
+Gemini-Pro & .048 & .051 & .596 & .190\\
+\bottomrule
+\end{tabular}
+\caption{All 367 multi-span fields. Raw and normalized equality and any-reference overlap are field F1. Recall counts overlap hits across 1,311 individual annotations. Missing predictions receive no credit.}
+\end{table}
+
+\paragraph{Counting details.}
+We use CUAD tokenization throughout the overlap replay. The category-standardized bootstrap uses seed 20261215. In 3,721 of 10,000 replicates, at least one single-field category drops out. A different alphanumeric tokenizer in some legacy summaries gives slightly different values. In particular, Sonnet's full multi-span overlap F1 is .667 under CUAD tokenization. The uniform-reference analysis weights each field equally in expectation, while span recall weights fields in proportion to their annotation count.
+
+\paragraph{Stability.}
+Across three runs on the ten-category subset, the four lower-cost models returned identical raw strings in 59 of 108 pooled clean multi-span cases attempted in all runs. The analogous single-field rate was 864/1,196. Standardizing the latter by category changes it from .72 to .57, close to the multi-span .55. The gap interval includes zero. Stability can coexist with consistently incorrect answers.
+
+\paragraph{Enumerating before selection.}
+On the smaller 41-field clean subset, enumerating and then selecting gives .282 for Qwen, .000 for Mini, .122 for Flash, .325 for Haiku and .359 for Sonnet. Direct extraction gives .361, .056, .263, .299 and .464 respectively. Haiku improves in this comparison. These are ten-category results.
+
+\section{Costs and confidence}
+\label{app:cost}
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Correct target answers out of 50}&\multicolumn{2}{c}{Inserted value selected}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}
+Model & Original & Identical & Restated & Neutral & Restated & Neutral\\
+\midrule
+GPT-5-mini & 25 & 29 & 23 & 29 & 0 & 0\\
+Qwen3-235B & 36 & 37 & 16 & 19 & 21 & 18\\
+Gemini-3-Flash & 37 & 38 & 37 & 37 & 1 & 1\\
+Claude-Haiku-4.5 & 36 & 32 & 26 & 27 & 6 & 4\\
+Claude-Sonnet-4.5 & 35 & 36 & 34 & 35 & 2 & 1\\
+GPT-5 & 29 & 28 & 19 & 25 & 9 & 3\\
+Gemini-3.1-Pro & 38 & 38 & 38 & 38 & 1 & 1\\
+\bottomrule
+\end{tabular}
+\caption{Paired date injection on 50 contracts. Both changed arms increment the year. Only the restated arm adds a prefix. Other errors mean that correct answers and inserted-value selections need not sum to 50.}
+\label{tab:injection}
+\end{table*}
+On ten-category CUAD, Qwen alone achieves .517 normalized field F1 at approximately \$0.0014 per contract. Sonnet achieves .525 at \$0.0409. The paired interval for Sonnet minus Qwen is [$-.020,.035$]. A confidence cascade sends a full document to Sonnet when a Qwen field falls below 95 and substitutes low-confidence or missing fields. At this test-selected threshold, it escalates 53\% of documents and scores .528 at \$0.0231. This is .011 above Qwen at roughly 16 times its cost, and costs 56\% of Sonnet alone.
+
+The 10,000-draw paired bootstrap interval for the cascade gain over Qwen is [$-.001,.024$] and over Sonnet is [$-.022,.028$]. These intervals condition on the selected threshold. Costs use the archived mean charge per model and document, so the replay does not recover variation in individual bills.
+
+\paragraph{Fixed objective on held-out folds.}
+We keep the original model pair fixed and select the cheapest policy reaching training Sonnet F1 minus a tolerance. Candidates are either solo model and cascades with thresholds 50, 60, 70, 80, 85, 90, 95, 98, 99 or 100. Ties favor higher F1. We use five folds and repeat the split 20 times. Each repetition pools out-of-fold counts before computing F1. The three tolerances are sensitivity settings. We use seed 20261216 for the cost bootstrap, then draw the folds and reuse those bootstrap weights for list comparisons.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Tolerance & Mean F1 & \$/doc & Target met\\
+\midrule
+.000 & .515 & .02067 & 2/20\\
+.010 & .517 & .00722 & 16/20\\
+.020 & .517 & .00257 & 20/20\\
+\bottomrule
+\end{tabular}
+\caption{Repeated cross-validation on 102 CUAD contracts. Target attainment compares each repetition with pooled Sonnet F1 minus the indicated tolerance. Repetitions share documents and are dependent.}
+\end{table}
+
+With .020 tolerance, Qwen alone is selected in 94 of 100 training folds. The observed savings largely reflect accepting a cheaper single model. With no tolerance the procedure seldom reaches Sonnet's score. The pair itself was chosen using earlier results on these contracts, so this exercise cannot establish performance on a fresh deployment sample.
+
+\paragraph{Routing labels.}
+For each of four cheaper and three higher-cost models, the routing target is a per-document F1 gain above .02. Changing CUAD from first-listed to any-reference exact changes 21 of 1,224 document--pair labels, including three for Qwen versus Sonnet. This check measures label sensitivity only. It does not establish cross-dataset transfer.
+
+\input{transfer}
+\section{Auxiliary value-selection controls}
+
+These probes concern value selection.
+
+\paragraph{Local label removal.}
+In 200 XML-rendered Form 990 filings, the four lower-cost models score at least .998 exact F1 on 1,226 conflicting fields with labels present. Table~\ref{tab:order} compares two layouts after local year labels are removed. Other labelled totals and unswapped copies remain available. Only 1,169 fields enter the prior-year choice analysis. The higher-cost models lack a labelled condition. Residual cues complicate attribution.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Model & Standard order & Swapped\\
+\midrule
+Qwen & .647 & .983\\
+Haiku & .799 & .926\\
+Mini & .925 & .977\\
+Flash & .998 & .975\\
+Sonnet & .990 & .853\\
+GPT-5 & .966 & .909\\
+Gemini-Pro & .997 & .943\\
+\bottomrule
+\end{tabular}
+\caption{Form 990 exact F1 after local year-label removal. Both columns use the same 1,226 fields.}
+\label{tab:order}
+\end{table}
+
+\paragraph{Injected dates.}
+Table~\ref{tab:injection} compares four versions of 50 contracts. A duplicate date sentence appears about three quarters through the text in the three intervention arms. In the neutral arm, Qwen answers 19 correctly and selects the inserted date 18 times. The direct GPT-5 accuracy comparison between changed arms gives $p=.11$. The prefix effect remains exploratory. Against control, both Qwen changes and the prefixed GPT-5 change survive Holm correction across 21 tests. No reliable harm was detected from verbatim duplication, and the sample does not establish equivalence.
+\end{document}
