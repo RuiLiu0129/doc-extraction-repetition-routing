@@ -1,0 +1,20 @@
+\paragraph{Transferring a confidence threshold.}
+We test whether a threshold chosen on another dataset can meet a score target without further tuning. We use ten-category CUAD, Kleister Charity dev-0 \citep{kleister2021} and ExtractBench short \citep{zhang2026extractbench}. We recompute CUAD hits and aggregate the archived correctness flags for the other two datasets using the first prediction per document and key. We retain raw keys, so Sonnet's known key-format errors depress its Kleister score. These flags do not constitute a fresh adjudication against the original non-CUAD gold files.
+
+For each of four cheaper models paired with Sonnet, we select the cheapest cascade threshold within a tolerance of the better source solo score. We apply it unchanged to each of the other two datasets. A source can have no feasible threshold. On target we check the same tolerance against the better target solo model. This is a post-output intervention and does not test a pre-inference classifier.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Tolerance & Feasible & Target met & Also cheaper\\
+\midrule
+.000 & 14/24 & 2/14 & 0/14\\
+.010 & 20/24 & 6/20 & 4/20\\
+.020 & 22/24 & 8/22 & 7/22\\
+\bottomrule
+\end{tabular}
+\caption{Six ordered dataset pairs per cheaper model. The final column counts cases meeting the target while costing less than Sonnet. The cells share data and are descriptive.}
+\end{table}
+
+For example, at .020 tolerance Flash paired with Sonnet selects 90 on ExtractBench. The same threshold yields .447 on CUAD versus .525 for Sonnet, but .781 on Kleister versus .782 for Flash. Passing the second target offers little additional value over using Flash alone. The operating point depends on the task, the key policy and the reference score.

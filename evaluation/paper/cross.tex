@@ -1,0 +1,30 @@
+\section{Cross-dataset check on MultiSpanQA}
+\label{sec:external}
+Does a similar pattern arise when a question explicitly calls for several answers? We apply the same controls to all 653 questions in the public MultiSpanQA validation split \citep{li-etal-2022-multispanqa}. We recover spans from the begin and inside tags and verify the annotated span count for every question. We join context tokens with single spaces and retain the first occurrence of each distinct normalized answer. All questions retain at least two answers, for a total of 1,911 references. We resample the 648 distinct reconstructed contexts as clusters in 10,000 bootstrap replicates. These are common diagnostic scores across datasets, separate from the benchmark's native evaluation.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Control & CUAD & MultiSpanQA\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Reference recall}}\\
+Exact, one answer & .280 & .342\\
+Exact, two answers & .560 & .683\\
+Exact, three answers & .722 & .832\\
+Overlap, uniform choice & .327 & .352\\
+Overlap, best choice & .355 & .355\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Fraction of fields passing after joining}}\\
+Any exact match & .000 & .000\\
+Any overlap match & .553 & .263\\
+Any overlap, gap $\leq 50$ & 137/137 & 171/496\\
+\bottomrule
+\end{tabular}
+\caption{CUAD test and MultiSpanQA validation under identical scoring rules. Each question is one field. Exact recall uses a perfect selector. Both overlap selectors choose from annotated strings at threshold 0.5.}
+\label{tab:external}
+\end{table}
+
+One exact answer covers 34.2\% of MultiSpanQA references (95\% interval 32.7--35.6\%). Three answers suffice to make 80\% coverage feasible on this sample, compared with four on CUAD. Although the best overlap recall rounds to .355 on both datasets, the gain over uniform choice is only 0.27 percentage points on MultiSpanQA (paired interval 0.12--0.44). In 630 of 653 questions, no annotated answer covers a second reference at the specified threshold.
+
+The passage join earns no exact matches and passes overlap on 172 of 653 questions (26.3\%, interval 23.0--29.8\%). The difference from CUAD persists even for small character gaps (Table~\ref{tab:external}). A fixed gap can add many words relative to a short answer. The reconstructed token spacing also differs from raw contract text. These comparisons establish sensitivity to the dataset, without isolating a single mechanism. The controls transfer the evaluation procedure to a second domain. They do not test the seven API models on that domain.
