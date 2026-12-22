@@ -820,7 +820,7 @@ def main():
                        "(retries summed); legs whose main log was overwritten by a resume run "
                        "have partial/no coverage and are marked as such",
             "sonnet_kleister": "exact as-is 0.611; sonnet_alias = key-alias normalised "
-                               "(exact 0.801 / semantic 0.811), footnote reporting per Rui 2026-12-13",
+                               "(exact 0.801 / semantic 0.811), footnote reporting 2026-12-13",
             "no_truncation": "all analyses on complete schema outputs; pre-routing features on full text",
         },
         "validation_gate": gate,

@@ -124,6 +124,6 @@ for ax,ds_name,title in zip(axes,("cuad","kleister","extractbench"),("CUAD (set-
     ax.set_xscale("log"); ax.set_xlabel("Billed cost ($/doc, log)",fontsize=7); ax.set_title(title,fontsize=8); ax.tick_params(labelsize=7); ax.grid(alpha=.3)
 axes[0].set_ylabel("Exact F1",fontsize=7)
 fig.tight_layout()
-for p in ("../../document-extraction-paper-repetition-routing/files/paper3-acl2027-draft/fig_cost.pdf","results/fig_cost_setvalued.pdf"):
+for p in ("results/fig_cost_setvalued.pdf",):
     fig.savefig(p,bbox_inches="tight")
 print("fig saved")

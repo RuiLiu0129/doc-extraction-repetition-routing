@@ -16,7 +16,7 @@ CURRENT/END-of-year value, so selection must come from position/context.
 Full documents, no truncation. Resume: skip docs already in output.
 Global spend guard: shared spend file (flock) across the 4 parallel legs;
 a leg stops before starting a new doc once global spend exceeds
---stop-at (default 4.35, hard cap 4.50 approved by Rui; balance $5.10,
+--stop-at (default 4.35, hard cap 4.50 approved; balance $5.10,
 labelled leg cost $4.0867). Stratum/gold_occurrences computed on the
 ORIGINAL labelled text for comparability with the Dec 13 leg.
 """

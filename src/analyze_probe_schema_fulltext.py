@@ -20,7 +20,6 @@ MODELS = {
     "flash": "openrouter_google_gemini-3-flash-preview",
     "haiku": "openrouter_anthropic_claude-haiku-4.5",
 }
-OLD_FLASH = "openrouter_google_gemini-2.5-flash"
 
 
 def rows(path):
@@ -82,26 +81,7 @@ def probe():
             entry[arm]["mcnemar_p"] = mcnemar(b, c)
         res[short] = entry
         print(short, entry)
-    # old probe for comparison (control = old test102 key-names/12k)
-    old = {}
-    for short, prefix in MODELS.items():
-        p = OLD_FLASH if short == "flash" else prefix
-        ctrl = target_map(f"results/{p}_test102.jsonl")
-        man0 = json.load(open("results/probe_injected_conflict_manifest.json", encoding="utf-8"))
-        e = {}
-        for arm in ("control", "identical", "conflicting"):
-            mp = ctrl if arm == "control" else target_map(f"results/{p}_probe_{arm}.jsonl", arm)
-            ok = picks = 0
-            for m in man0:
-                got = mp.get((m["source_doc"], m["field"]))
-                if got:
-                    ok += got[0]
-                    if arm == "conflicting" and not got[0] and norm(got[1]) == norm(m["injected_value"]):
-                        picks += 1
-            e[arm] = {"correct": ok, "picks": picks}
-        old[short] = e
-        print("OLD", short, e)
-    return {"new": res, "old": old}
+    return {"new": res}
 
 
 def f1_of(path, ngold):

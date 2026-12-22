@@ -14,12 +14,15 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# The seven models reported in the paper.
 MODELS = [
     "openrouter/openai/gpt-5-mini",
-    "openrouter/anthropic/claude-haiku-4.5",
-    "openrouter/google/gemini-2.5-flash",
     "openrouter/qwen/qwen3-235b-a22b-2507",
-    "openrouter/deepseek/deepseek-chat",
+    "openrouter/google/gemini-3-flash-preview",
+    "openrouter/anthropic/claude-haiku-4.5",
+    "openrouter/anthropic/claude-sonnet-4.5",
+    "openrouter/openai/gpt-5",
+    "openrouter/google/gemini-3.1-pro-preview",
 ]
 
 PROMPT = (

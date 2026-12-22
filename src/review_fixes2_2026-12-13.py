@@ -118,40 +118,6 @@ need=[x for x in front if x["cheap_f1"]<x["exp_f1"]-0.02]
 print(f"prerouter RF nopeek: {len(front)} points, {len(need)} where cheap<exp-0.02, "
       f"of those meets+cheaper: {sum(1 for x in need if x['meets_target'] and x['cheaper_than_expensive'])}")
 
-# --- W8 probe McNemar (paired control vs conflicting, cheap models) ---
-from math import comb
-manifest=json.load(open("results/probe_injected_conflict_manifest.json"))
-probe={}
-stems={"mini":"openrouter_openai_gpt-5-mini","haiku":"openrouter_anthropic_claude-haiku-4.5",
-       "flash25":"openrouter_google_gemini-2.5-flash","qwen":"openrouter_qwen_qwen3-235b-a22b-2507"}
-fields={m["source_doc"]:m["field"] for m in manifest}
-for m,stem in stems.items():
-    def load(p):
-        d={}
-        for line in open(p):
-            r=json.loads(line); d[(r["doc"],r["key"])]=r
-        return d
-    ctrl=load(f"results/{stem}_test102.jsonl")
-    conf=load(f"results/{stem}_probe_conflicting.jsonl")
-    ident=load(f"results/{stem}_probe_identical.jsonl")
-    res={}
-    for arm,rows,prefix in (("conflicting",conf,"probe-conflicting-"),("identical",ident,"probe-identical-")):
-        b=c=0; n=0
-        for doc,field in fields.items():
-            a=ctrl.get((doc,field)); bb=rows.get((prefix+doc,field))
-            if a is None or bb is None: continue
-            n+=1
-            if a["correct"] and not bb["correct"]: b+=1
-            if bb["correct"] and not a["correct"]: c+=1
-        nn=b+c
-        p=min(1.0,2*sum(comb(nn,i) for i in range(min(b,c)+1))/2**nn) if nn else 1.0
-        res[arm]={"n":n,"control_only_correct":b,"arm_only_correct":c,"mcnemar_exact_p":p}
-    probe[m]=res; print("probe",m,res)
-out["probe_mcnemar"]=probe
-print("probe fields",Counter(fields.values()))
-pos=[m["injection_char_pos"] for m in manifest]
-print("injection pos median",float(np.median(pos)),"range",min(pos),max(pos))
-
 # --- W6/W10 misc audits ---
 # confidence distribution share >=90, ==100 per dataset (all models pooled dedup)
 cd={}

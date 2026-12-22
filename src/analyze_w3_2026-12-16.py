@@ -80,6 +80,14 @@ for short,p in PREFIX.items():
         bb=sum(1 for x,y in zip(per[a],per[b]) if x and not y); cc=sum(1 for x,y in zip(per[a],per[b]) if y and not x)
         e[f"mcnemar_{a}_vs_{b}"]={"b":bb,"c":cc,"p":round(mcnemar(bb,cc),4)}
     probe[short]=e; print(short,json.dumps(e))
-out={"form990_expensive_swapped":form,"probe_expensive_neutral":probe,"spend_file":float(open("logs/w3_spend.txt").read())}
+# The API spend log (logs/) is not shipped; when it is absent, keep the spend
+# already recorded in the stored results file instead of failing.
+if os.path.exists("logs/w3_spend.txt"):
+    spend=float(open("logs/w3_spend.txt").read())
+elif os.path.exists("results/w3_expensive_2026-12-16.json"):
+    spend=json.load(open("results/w3_expensive_2026-12-16.json")).get("spend_file")
+else:
+    spend=None
+out={"form990_expensive_swapped":form,"probe_expensive_neutral":probe,"spend_file":spend}
 json.dump(out,open("results/w3_expensive_2026-12-16.json","w"),indent=1)
 print("spend_file",out["spend_file"])
